@@ -231,13 +231,18 @@
   .offer { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1.8rem; display: flex; flex-direction: column; gap: 0.8rem; }
   .offer h3 { color: var(--ink); font-size: 1.15rem; text-transform: none; letter-spacing: 0; }
   .offer .price {
+    display: grid;
+    gap: 0.3rem;
     font-family: "IBM Plex Mono", ui-monospace, monospace;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     color: var(--copper);
     border-top: 1px dashed var(--line);
     padding-top: 0.8rem;
     margin-top: auto;
   }
+  .offer .price .tier { display: flex; justify-content: space-between; gap: 0.8rem; }
+  .offer .price .tier .amount { color: var(--ink); }
+  .offer .price .note { color: var(--muted); font-size: 0.76rem; margin-top: 0.2rem; }
 
   /* ---------- Contact ---------- */
 
@@ -395,12 +400,21 @@
       <div class="offer">
         <h3>Einmalige Netzwerk-Analyse</h3>
         <p>Backup, Compliance-Audit und KI-Bericht für Ihre bestehende Infrastruktur. Ein klarer, schriftlicher Befund — keine Abo-Bindung.</p>
-        <span class="price">Festpreis nach Geräteanzahl — auf Anfrage</span>
+        <div class="price">
+          <div class="tier"><span>bis 10 Geräte</span><span class="amount">900–1.500 €</span></div>
+          <div class="tier"><span>10–30 Geräte</span><span class="amount">1.500–3.500 €</span></div>
+          <div class="tier"><span>30+ Geräte</span><span class="amount">ab 3.500 €</span></div>
+          <div class="note">Festpreis, nach Erstgespräch final kalkuliert</div>
+        </div>
       </div>
       <div class="offer">
         <h3>Laufende Betreuung</h3>
         <p>Automatisierte Audits und Doku im festen Rhythmus, plus Umsetzung der gefundenen Punkte durch mich.</p>
-        <span class="price">Monatliches Honorar — auf Anfrage</span>
+        <div class="price">
+          <div class="tier"><span>pro Gerät</span><span class="amount">ab 25 €/Monat</span></div>
+          <div class="tier"><span>Pauschale, bis ~20 Geräte</span><span class="amount">ab 450 €/Monat</span></div>
+          <div class="note">Skaliert mit Geräteanzahl, monatlich kündbar</div>
+        </div>
       </div>
     </div>
   </div>
