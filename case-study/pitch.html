@@ -1,0 +1,465 @@
+<title>Patchbay Automation</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #eef1f4;
+    --surface: #ffffff;
+    --surface-2: #e4e9ed;
+    --ink: #161b22;
+    --muted: #5b6672;
+    --copper: #b9632a;
+    --signal: #2e6f9e;
+    --line: #d7dde3;
+    --ok: #2f8f5b;
+    --bad: #c23b3b;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11161d;
+      --surface: #171f29;
+      --surface-2: #1d2630;
+      --ink: #e8ecf1;
+      --muted: #94a1b0;
+      --copper: #e3975a;
+      --signal: #6fb1dd;
+      --line: #263241;
+      --ok: #52c889;
+      --bad: #ef6a6a;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #11161d;
+    --surface: #171f29;
+    --surface-2: #1d2630;
+    --ink: #e8ecf1;
+    --muted: #94a1b0;
+    --copper: #e3975a;
+    --signal: #6fb1dd;
+    --line: #263241;
+    --ok: #52c889;
+    --bad: #ef6a6a;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.55;
+  }
+
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 1.5rem; }
+
+  .eyebrow {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--copper);
+    display: block;
+    margin-bottom: 1rem;
+  }
+
+  h1, h2, h3 {
+    font-family: "Big Shoulders Display", "Archivo Expanded", sans-serif;
+    text-wrap: balance;
+    margin: 0;
+    line-height: 1.02;
+  }
+
+  h1 { font-size: clamp(2.4rem, 6vw, 4.2rem); font-weight: 800; letter-spacing: -0.01em; }
+  h2 { font-size: clamp(1.7rem, 3.6vw, 2.3rem); font-weight: 700; margin-bottom: 0.5rem; }
+  h3 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+  }
+
+  p { max-width: 62ch; color: var(--muted); }
+  section p.lede { font-size: 1.08rem; }
+
+  section { padding: 5.5rem 0; border-top: 1px solid var(--line); }
+  section:first-of-type { border-top: none; }
+
+  /* ---------- Hero ---------- */
+
+  .hero { padding-top: 6rem; }
+  .hero .wrap { display: grid; gap: 2.5rem; }
+  .hero-sub { font-size: 1.12rem; color: var(--muted); max-width: 58ch; margin-top: 1.1rem; }
+
+  .cta-row { display: flex; gap: 1rem; align-items: center; margin-top: 1.8rem; flex-wrap: wrap; }
+
+  .btn {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.85rem;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    padding: 0.75rem 1.3rem;
+    border-radius: 3px;
+    border: 1px solid var(--copper);
+    color: var(--copper);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .btn:hover { background: var(--copper); color: var(--surface); }
+  .btn:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+  .meta-note {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  /* ---------- Terminal ---------- */
+
+  .terminal {
+    background: #0b0f14;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow-x: auto;
+    box-shadow: 0 20px 50px -30px rgba(0,0,0,0.6);
+  }
+  .terminal-bar {
+    display: flex;
+    gap: 0.4rem;
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid #1c232c;
+  }
+  .terminal-bar span { width: 10px; height: 10px; border-radius: 50%; background: #2a323d; }
+  .terminal-body {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.86rem;
+    padding: 1.2rem 1.4rem 1.5rem;
+    color: #c7d0da;
+    white-space: pre;
+    min-height: 7.2em;
+  }
+  .t-fail { color: var(--bad); }
+  .t-pass { color: var(--ok); }
+  .t-dim { color: #5b6672; }
+  .t-cursor { display: inline-block; width: 0.55em; background: #c7d0da; animation: blink 1s steps(1) infinite; }
+  @media (prefers-reduced-motion: reduce) { .t-cursor { animation: none; } }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---------- Problem log lines ---------- */
+
+  .logline {
+    display: grid;
+    grid-template-columns: minmax(140px, 180px) 1fr;
+    gap: 1rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--line);
+    align-items: baseline;
+  }
+  .logline:first-child { border-top: 1px solid var(--line); }
+  .logline .label {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    color: var(--bad);
+    text-transform: uppercase;
+  }
+  .logline .value { color: var(--ink); font-size: 0.98rem; }
+
+  /* ---------- Pillars ---------- */
+
+  .pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.2rem; margin-top: 2.5rem; }
+  .pillar { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1.6rem; }
+  .pillar h3 { color: var(--signal); margin-bottom: 0.7rem; }
+  .pillar p { font-size: 0.95rem; max-width: 100%; }
+
+  /* ---------- Pipeline diagram ---------- */
+
+  .pipeline-scroll { overflow-x: auto; margin-top: 2.5rem; }
+  .pipeline { display: flex; align-items: flex-start; min-width: 760px; padding-bottom: 0.5rem; }
+  .stage { display: flex; flex-direction: column; align-items: center; width: 150px; flex-shrink: 0; }
+  .node {
+    width: 54px; height: 54px; border-radius: 50%;
+    border: 2px solid var(--signal);
+    background: var(--surface);
+    display: flex; align-items: center; justify-content: center;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    color: var(--signal);
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
+  .stage-label {
+    margin-top: 0.75rem;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--ink);
+  }
+  .stage-desc { margin-top: 0.35rem; font-size: 0.82rem; color: var(--muted); text-align: center; max-width: 95%; }
+  .connector { flex: 1; height: 2px; background: var(--line); margin-top: 27px; min-width: 24px; }
+
+  /* ---------- Proof ---------- */
+
+  .proof-link {
+    display: block;
+    border: 1px dashed var(--signal);
+    border-radius: 6px;
+    padding: 0.9rem 1.1rem;
+    margin-top: 1.5rem;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.85rem;
+    color: var(--signal);
+    max-width: fit-content;
+  }
+
+  .badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem; }
+  .badge {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.75rem;
+    padding: 0.3rem 0.65rem;
+    background: var(--surface-2);
+    border-radius: 4px;
+    color: var(--muted);
+  }
+
+  /* ---------- Engagement ---------- */
+
+  .offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.2rem; margin-top: 2.5rem; }
+  .offer { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1.8rem; display: flex; flex-direction: column; gap: 0.8rem; }
+  .offer h3 { color: var(--ink); font-size: 1.15rem; text-transform: none; letter-spacing: 0; }
+  .offer .price {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.85rem;
+    color: var(--copper);
+    border-top: 1px dashed var(--line);
+    padding-top: 0.8rem;
+    margin-top: auto;
+  }
+
+  /* ---------- Contact ---------- */
+
+  .contact-box {
+    background: #0b0f14;
+    border-radius: 8px;
+    padding: 1.6rem 1.8rem;
+    margin-top: 2rem;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.9rem;
+    color: #c7d0da;
+    overflow-x: auto;
+  }
+  .contact-box .prompt { color: var(--ok); }
+  .contact-box .flag { color: var(--signal); }
+  .contact-box a { color: var(--copper); }
+
+  footer { padding: 2.5rem 0 4rem; border-top: 1px solid var(--line); }
+  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
+  footer p { font-size: 0.82rem; margin: 0; }
+</style>
+
+<section class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Netzwerk-Automatisierung + KI-Audit</span>
+    <h1>Ihr Netzwerk prüft sich<br>jede Nacht selbst.</h1>
+    <p class="hero-sub">Automatisiertes Config-Backup, Compliance-Checks und KI-gestützte Audit-Berichte für Cisco- und Mikrotik-Infrastruktur. Von jemandem, der den Server auch einbaut, nicht nur den Code schreibt.</p>
+
+    <div class="terminal" role="img" aria-label="Terminal-Ausgabe: vor der Automatisierung zwei fehlgeschlagene Compliance-Checks, danach bestanden">
+      <div class="terminal-bar"><span></span><span></span><span></span></div>
+      <div class="terminal-body" id="termBody"></div>
+    </div>
+
+    <div class="cta-row">
+      <a class="btn" href="#kontakt">Projekt anfragen</a>
+      <span class="meta-note">Remote · aktuell UTC+7 · Antwort in der Regel innerhalb 24h</span>
+    </div>
+  </div>
+</section>
+
+<section id="problem">
+  <div class="wrap">
+    <span class="eyebrow">Der Ist-Zustand</span>
+    <h2>Das ist kein Einzelfall.</h2>
+    <p class="lede">Kein Vorwurf — so sieht es in den meisten Netzwerken aus, bei denen niemand hauptberuflich dafür zuständig ist.</p>
+
+    <div style="margin-top: 2rem;">
+      <div class="logline">
+        <span class="label">Letztes Backup</span>
+        <span class="value">vor 14 Monaten, manuell per Copy-Paste in eine Textdatei</span>
+      </div>
+      <div class="logline">
+        <span class="label">SNMP-Community</span>
+        <span class="value">"public" — seit Werkseinstellung unverändert</span>
+      </div>
+      <div class="logline">
+        <span class="label">Dokumentation</span>
+        <span class="value">ein PDF von 2019, drei Umbauten überholt</span>
+      </div>
+    </div>
+
+    <p style="margin-top: 1.8rem; max-width: 60ch;">Jeder dieser Punkte ist einzeln in wenigen Stunden behoben. Das eigentliche Problem ist nicht die Technik — es ist die Zeit, die dafür neben dem Tagesgeschäft nie übrig bleibt.</p>
+  </div>
+</section>
+
+<section id="loesung">
+  <div class="wrap">
+    <span class="eyebrow">Der Ansatz</span>
+    <h2>Drei Bausteine, ein Lauf.</h2>
+    <p class="lede">Ein Automatisierungs-Zyklus deckt alle drei Problemfelder gleichzeitig ab — läuft per Cronjob, nicht per Erinnerung im Kalender.</p>
+
+    <div class="pillars">
+      <div class="pillar">
+        <h3>Automatisierung</h3>
+        <p>Config-Backup für Cisco IOS/IOS-XE und Mikrotik RouterOS, versioniert wie Quellcode. Jede Änderung nachvollziehbar, jeder Stand wiederherstellbar.</p>
+      </div>
+      <div class="pillar">
+        <h3>Compliance-Audit</h3>
+        <p>Regelbasierte Checks gegen Default-Credentials, offene Telnet/FTP-Dienste, fehlende Firewall-Regeln und fehlendes NTP — bei jedem Lauf, nicht nur beim Jahresaudit.</p>
+      </div>
+      <div class="pillar">
+        <h3>KI-Dokumentation</h3>
+        <p>Claude liest die rohe Konfiguration und schreibt eine lesbare Zusammenfassung und Netzwerk-Doku daraus — auf Deutsch, nach Risiko priorisiert, ohne Fachchinesisch.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="ablauf">
+  <div class="wrap">
+    <span class="eyebrow">Wie ein Zyklus abläuft</span>
+    <h2>Fünf Schritte, automatisch.</h2>
+
+    <div class="pipeline-scroll">
+      <div class="pipeline">
+        <div class="stage">
+          <div class="node">1</div>
+          <div class="stage-label">Inventory</div>
+          <div class="stage-desc">Geräteliste, Zugangsdaten aus Secrets</div>
+        </div>
+        <div class="connector"></div>
+        <div class="stage">
+          <div class="node">2</div>
+          <div class="stage-label">Backup</div>
+          <div class="stage-desc">Running-Config als Snapshot gesichert</div>
+        </div>
+        <div class="connector"></div>
+        <div class="stage">
+          <div class="node">3</div>
+          <div class="stage-label">Audit & Diff</div>
+          <div class="stage-desc">Regel-Checks plus Vergleich zum Vortag</div>
+        </div>
+        <div class="connector"></div>
+        <div class="stage">
+          <div class="node">4</div>
+          <div class="stage-label">Claude-Review</div>
+          <div class="stage-desc">Befunde als Klartext-Bericht</div>
+        </div>
+        <div class="connector"></div>
+        <div class="stage">
+          <div class="node">5</div>
+          <div class="stage-label">Dashboard</div>
+          <div class="stage-desc">Status aller Geräte auf einen Blick</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="beweis">
+  <div class="wrap">
+    <span class="eyebrow">Keine Blackbox</span>
+    <h2>Offen einsehbar, nicht nur behauptet.</h2>
+    <p class="lede">Der komplette Toolkit-Code — Compliance-Regeln, Automatisierung, KI-Anbindung — liegt öffentlich einsehbar vor. Kein Versprechen, sondern nachprüfbarer Code.</p>
+
+    <a class="proof-link" href="#kontakt">→ GitHub-Link auf Anfrage</a>
+
+    <div class="badges">
+      <span class="badge">Python</span>
+      <span class="badge">Netmiko</span>
+      <span class="badge">FastAPI</span>
+      <span class="badge">Claude API</span>
+      <span class="badge">Cisco IOS/IOS-XE</span>
+      <span class="badge">Mikrotik RouterOS</span>
+    </div>
+  </div>
+</section>
+
+<section id="angebot">
+  <div class="wrap">
+    <span class="eyebrow">Einstieg</span>
+    <h2>Zwei Wege, damit anzufangen.</h2>
+
+    <div class="offers">
+      <div class="offer">
+        <h3>Einmalige Netzwerk-Analyse</h3>
+        <p>Backup, Compliance-Audit und KI-Bericht für Ihre bestehende Infrastruktur. Ein klarer, schriftlicher Befund — keine Abo-Bindung.</p>
+        <span class="price">Festpreis nach Geräteanzahl — auf Anfrage</span>
+      </div>
+      <div class="offer">
+        <h3>Laufende Betreuung</h3>
+        <p>Automatisierte Audits und Doku im festen Rhythmus, plus Umsetzung der gefundenen Punkte durch mich.</p>
+        <span class="price">Monatliches Honorar — auf Anfrage</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="kontakt">
+  <div class="wrap">
+    <span class="eyebrow">Kontakt</span>
+    <h2>Projekt anfragen.</h2>
+    <p class="lede">Kurz schreiben, worum es geht und wie viele Geräte betroffen sind — der Rest klärt sich im ersten Gespräch.</p>
+
+    <div class="contact-box">
+      <div><span class="prompt">$</span> kontakt <span class="flag">--email</span> <a href="#">[deine-email@domain.de]</a></div>
+      <div><span class="prompt">$</span> kontakt <span class="flag">--sprache</span> Deutsch, Englisch</div>
+      <div><span class="prompt">$</span> kontakt <span class="flag">--standort</span> Remote (aktuell Thailand, UTC+7)</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Patchbay Automation — Netzwerktechnik × KI-Automatisierung.</p>
+    <p>Unabhängiger Freelancer, kein Agentur-Overhead.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var el = document.getElementById('termBody');
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var before = [
+    { text: '$ netauto audit edge-rtr01', cls: 't-dim' },
+    { text: '[FAIL] mikrotik-insecure-services-disabled   Telnet aktiv', cls: 't-fail' },
+    { text: '[FAIL] mikrotik-firewall-default-drop        keine Default-Drop-Regel', cls: 't-fail' }
+  ];
+  var after = [
+    { text: '$ netauto audit edge-rtr01', cls: 't-dim' },
+    { text: '[PASS] mikrotik-insecure-services-disabled', cls: 't-pass' },
+    { text: '[PASS] mikrotik-firewall-default-drop', cls: 't-pass' }
+  ];
+
+  function render(lines) {
+    el.innerHTML = lines.map(function (l) {
+      return '<span class="' + l.cls + '">' + l.text + '</span>';
+    }).join('\n');
+  }
+
+  if (reduceMotion) {
+    render(after);
+    return;
+  }
+
+  var state = 'before';
+  render(before);
+
+  setInterval(function () {
+    state = state === 'before' ? 'after' : 'before';
+    render(state === 'before' ? before : after);
+  }, 3200);
+})();
+</script>
