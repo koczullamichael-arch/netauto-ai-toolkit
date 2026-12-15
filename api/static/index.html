@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>NetAuto AI Dashboard</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #0b0d10;
+    --card: #15181d;
+    --text: #e8eaed;
+    --muted: #8a9099;
+    --pass: #3ddc84;
+    --fail: #ff5c5c;
+    --warn: #ffb020;
+    --border: #272b31;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    padding: 2rem;
+  }
+  h1 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1.5rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+  }
+  .card h2 { font-size: 1rem; margin: 0 0 0.25rem; }
+  .tag { color: var(--muted); font-size: 0.8rem; }
+  .counts { margin-top: 0.75rem; display: flex; gap: 1rem; font-size: 0.85rem; }
+  .pass { color: var(--pass); }
+  .fail { color: var(--fail); }
+  .findings { margin-top: 0.75rem; font-size: 0.8rem; color: var(--muted); }
+  .finding-row { display: flex; gap: 0.5rem; padding: 0.15rem 0; }
+  .badge { font-weight: 600; }
+  .badge.pass { color: var(--pass); }
+  .badge.fail { color: var(--fail); }
+  .error { color: var(--warn); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+  <h1>NetAuto AI Dashboard</h1>
+  <div id="grid" class="grid"></div>
+
+  <script>
+    async function loadDashboard() {
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+
+      let devices;
+      try {
+        devices = await fetch('/api/devices').then(r => r.json());
+      } catch (e) {
+        grid.innerHTML = '<p class="error">Konnte Geraeteliste nicht laden.</p>';
+        return;
+      }
+
+      for (const device of devices) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <h2>${device.name}</h2>
+          <div class="tag">${device.device_type} - ${(device.tags || []).join(', ')}</div>
+          <div class="counts" data-role="counts">lade...</div>
+          <div class="findings" data-role="findings"></div>
+        `;
+        grid.appendChild(card);
+
+        try {
+          const result = await fetch(`/api/devices/${device.name}/compliance`).then(r => {
+            if (!r.ok) throw new Error(r.status);
+            return r.json();
+          });
+          card.querySelector('[data-role="counts"]').innerHTML =
+            `<span class="pass">${result.passed} bestanden</span><span class="fail">${result.failed} fehlgeschlagen</span>`;
+
+          const findingsEl = card.querySelector('[data-role="findings"]');
+          result.findings
+            .filter(f => !f.passed)
+            .forEach(f => {
+              const row = document.createElement('div');
+              row.className = 'finding-row';
+              row.innerHTML = `<span class="badge fail">FAIL</span><span>${f.rule_id}: ${f.message}</span>`;
+              findingsEl.appendChild(row);
+            });
+        } catch (e) {
+          card.querySelector('[data-role="counts"]').innerHTML =
+            '<span class="error">Noch kein Backup vorhanden</span>';
+        }
+      }
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

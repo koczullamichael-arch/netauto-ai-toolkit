@@ -1,0 +1,25 @@
+# Copy this file to devices.yaml and fill in real values.
+# devices.yaml is gitignored on purpose -- never commit credentials or real IPs.
+#
+# Passwords are read from environment variables, not stored here in plaintext.
+# Example: export CISCO_SANDBOX_PASSWORD="..."
+
+devices:
+  # Cisco DevNet "Always-On" IOS-XE sandbox (free, no reservation needed).
+  # See docs/lab-setup.md for the current host/credentials.
+  - name: devnet-iosxe01
+    host: sandbox-iosxe-latest-1.cisco.com
+    port: 22
+    device_type: cisco_ios
+    username: "developer"
+    password_env: CISCO_SANDBOX_PASSWORD
+    tags: [cisco, lab, devnet]
+
+  # Mikrotik CHR running locally (UTM/QEMU) or on a small cloud VM.
+  - name: edge-rtr01
+    host: 192.0.2.20
+    port: 22
+    device_type: mikrotik_routeros
+    username: "admin"
+    password_env: MIKROTIK_PASSWORD
+    tags: [mikrotik, edge]

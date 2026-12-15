@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+backups/*/
+!backups/.gitkeep
+inventory/devices.yaml
+*.log
+.DS_Store
